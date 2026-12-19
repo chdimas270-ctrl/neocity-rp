@@ -279,7 +279,7 @@
       const r = await fetch(state.apiUrl.replace(/\/$/, '') + '/api/public/status');
       if (r.ok) {
         const j = await r.json();
-        state.onlinePlayers = j.onlinePlayers ?? j.playersOnline ?? j.online ?? state.onlinePlayers;
+        state.onlinePlayers = (j.server && j.server.players) ?? j.onlinePlayers ?? j.playersOnline ?? j.online ?? state.onlinePlayers;
         document.getElementById('load-api-status').textContent = 'Server Online (' + state.onlinePlayers + ' warga)';
         renderState();
       }

@@ -86,7 +86,7 @@ UIImage *NeoCitySidebarIcon(void) {
     std::string pname = online_profile_name();
     return @{
         @"serverName": [ud stringForKey:@"nc_server_name"] ?: @"NEOCITY RP",
-        @"apiUrl": [ud stringForKey:@"nc_api_url"] ?: @"http://10.88.0.1:3001",
+        @"apiUrl": [ud stringForKey:@"nc_api_url"] ?: @"https://proxy-butter-floors-independently.trycloudflare.com",
         @"relay": [NSString stringWithUTF8String:online_server().c_str()],
         @"nuiUrl": [ud stringForKey:@"nc_nui_url"] ?: @"",
         @"characterName": pname.empty() ? ([ud stringForKey:@"nc_char_name"] ?: @"Warga Baru") : [NSString stringWithUTF8String:pname.c_str()],
@@ -235,6 +235,7 @@ UIImage *NeoCitySidebarIcon(void) {
 @property (nonatomic, strong) UILabel *statusLbl;
 @property (nonatomic, strong) UIButton *accountBtn;
 @property (nonatomic, strong) UIButton *serverBtn;
+@property (nonatomic, strong) UIButton *portalBtn;
 @property (nonatomic, assign) NSInteger onlinePlayers;
 @property (nonatomic, assign) BOOL serverOnline;
 @end
@@ -249,9 +250,9 @@ UIImage *NeoCitySidebarIcon(void) {
 
     NSUserDefaults *ud = NSUserDefaults.standardUserDefaults;
     if (![ud stringForKey:@"nc_server_name"]) [ud setObject:@"NEOCITY RP" forKey:@"nc_server_name"];
-    if (![ud stringForKey:@"nc_api_url"]) [ud setObject:@"http://10.88.0.1:3001" forKey:@"nc_api_url"];
+    if (![ud stringForKey:@"nc_api_url"]) [ud setObject:@"https://proxy-butter-floors-independently.trycloudflare.com" forKey:@"nc_api_url"];
     if (![ud stringForKey:@"nc_relay_addr"]) [ud setObject:@"10.88.0.1:7788" forKey:@"nc_relay_addr"];
-    if (![ud stringForKey:@"nc_relay_pass"]) [ud setObject:@"neocity-dev-pass" forKey:@"nc_relay_pass"];
+    if (![ud stringForKey:@"nc_relay_pass"]) [ud setObject:@"neocity-live-pass" forKey:@"nc_relay_pass"];
     if (![ud stringForKey:@"nc_char_name"]) [ud setObject:@"Warga Baru" forKey:@"nc_char_name"];
     [ud synchronize];
 
@@ -317,6 +318,15 @@ UIImage *NeoCitySidebarIcon(void) {
     [_serverBtn addTarget:self action:@selector(serverTapped) forControlEvents:UIControlEventTouchUpInside];
     [self addSubview:_serverBtn];
 
+    _portalBtn = [UIButton buttonWithType:UIButtonTypeSystem];
+    _portalBtn.backgroundColor = [UIColor colorWithRed:0.06 green:0.46 blue:0.64 alpha:0.88];
+    _portalBtn.layer.cornerRadius = 8.0;
+    [_portalBtn setTitle:@"Portal & WireGuard" forState:UIControlStateNormal];
+    [_portalBtn setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    _portalBtn.titleLabel.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightBold];
+    [_portalBtn addTarget:self action:@selector(portalTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_portalBtn];
+
     [self refreshLabels];
     [self pollStatus];
     return self;
@@ -345,7 +355,8 @@ UIImage *NeoCitySidebarIcon(void) {
         if (![j isKindOfClass:NSDictionary.class]) return;
         dispatch_async(dispatch_get_main_queue(), ^{
             self.serverOnline = YES;
-            NSNumber *n = j[@"onlinePlayers"] ?: j[@"playersOnline"] ?: j[@"online"];
+            NSDictionary *srv = [j[@"server"] isKindOfClass:NSDictionary.class] ? j[@"server"] : nil;
+            NSNumber *n = srv[@"players"] ?: j[@"onlinePlayers"] ?: j[@"playersOnline"] ?: j[@"online"];
             self.onlinePlayers = n ? n.integerValue : 1;
             [self refreshLabels];
         });
@@ -375,13 +386,18 @@ UIImage *NeoCitySidebarIcon(void) {
     [self.ownerVC presentViewController:ac animated:YES completion:nil];
 }
 
+- (void)portalTapped {
+    NSURL *u = [NSURL URLWithString:@"https://neocity-rp.pages.dev"];
+    if (u) [UIApplication.sharedApplication openURL:u options:@{} completionHandler:nil];
+}
+
 - (void)serverTapped {
     NSUserDefaults *ud = NSUserDefaults.standardUserDefaults;
     UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"Server Roleplay"
                                                                 message:@"Hubungkan ke backend & relay UDP 7788 server RP kamu."
                                                          preferredStyle:UIAlertControllerStyleAlert];
     [ac addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"Nama Kota"; tf.text = [ud stringForKey:@"nc_server_name"]; }];
-    [ac addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"API URL (http://10.88.0.1:3001)"; tf.text = [ud stringForKey:@"nc_api_url"]; }];
+    [ac addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"API URL (https://... atau http://10.88.0.1:4000)"; tf.text = [ud stringForKey:@"nc_api_url"]; }];
     [ac addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"Relay UDP (10.88.0.1:7788)"; tf.text = [ud stringForKey:@"nc_relay_addr"]; }];
     [ac addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"Join Password"; tf.text = [ud stringForKey:@"nc_relay_pass"]; }];
     [ac addTextFieldWithConfigurationHandler:^(UITextField *tf) { tf.placeholder = @"Custom NUI URL (opsional)"; tf.text = [ud stringForKey:@"nc_nui_url"]; }];
@@ -438,7 +454,8 @@ void NeoCityLayoutRoleplayPage(UIView *page, CGRect bounds, UIEdgeInsets safe) {
     UIView *bar = [p.playBtn viewWithTag:77];
     bar.frame = CGRectMake(0, 48, 260, 4);
     p.statusLbl.frame = CGRectMake(cx - 220, cy + 52, 440, 22);
-    p.serverBtn.frame = CGRectMake(cx - 75, cy + 84, 150, 32);
+    p.serverBtn.frame = CGRectMake(cx - 160, cy + 84, 150, 32);
+    p.portalBtn.frame = CGRectMake(cx + 10, cy + 84, 150, 32);
 
     CGSize accSz = [p.accountBtn sizeThatFits:CGSizeMake(240, 34)];
     p.accountBtn.frame = CGRectMake(bounds.size.width - MAX(safe.right, 16) - MAX(120, accSz.width + 16),
