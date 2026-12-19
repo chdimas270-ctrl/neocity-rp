@@ -327,7 +327,7 @@ static bool Metal4RunsHere()
 			@autoreleasepool
 			{
 				id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
-				s_Can = dev && [dev supportsFamily:MTLGPUFamilyMetal4] ? 1 : 0;
+				s_Can = dev && [dev supportsFamily:(MTLGPUFamily)5002] ? 1 : 0; // MTLGPUFamilyMetal4 (Xcode 26 / iOS 26 SDK)
 			}
 		return s_Can != 0;
 	}
