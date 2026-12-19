@@ -40,6 +40,7 @@ COMMON_FLAGS=(
 
 SKIP_FILES=" user32_cocoa.mm launcher_mac.mm cheatmenu_mac.mm creator_mac.mm creator_ios.mm "
 OBJS=()
+PIDS=()
 
 echo "[1/3] Compiling compat/src/*.cpp and *.mm for ${TARGET}..."
 for src in "${ROOT}"/compat/src/*.cpp "${ROOT}"/compat/src/*.mm; do
@@ -59,14 +60,19 @@ for src in "${ROOT}"/compat/src/*.cpp "${ROOT}"/compat/src/*.mm; do
     EXTRA+=("-I" "${ROOT}/patches/dxmt/files")
   fi
   echo "  CC ${base}"
-  "${CLANG}" "${COMMON_FLAGS[@]}" "${EXTRA[@]}" -c "${src}" -o "${obj}" &
+  "${CLANG}" "${COMMON_FLAGS[@]}" ${EXTRA[@]+"${EXTRA[@]}"} -c "${src}" -o "${obj}" &
+  PIDS+=("$!")
   OBJS+=("${obj}")
-  # Keep parallelism bounded to 6 jobs
-  while (( $(jobs -rp | wc -l) >= 6 )); do
-    wait -n
-  done
+  if (( ${#PIDS[@]} >= 6 )); then
+    for pid in "${PIDS[@]}"; do
+      wait "${pid}"
+    done
+    PIDS=()
+  fi
 done
-wait
+for pid in ${PIDS[@]+"${PIDS[@]}"}; do
+  wait "${pid}"
+done
 
 echo "[2/3] Linking ${OUT_DYLIB}..."
 FRAMEWORKS=(
