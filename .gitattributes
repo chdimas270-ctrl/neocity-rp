@@ -1,0 +1,7 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.mm text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.html text eol=lf

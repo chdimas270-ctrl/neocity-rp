@@ -1,0 +1,63 @@
+name: Build Native NEOCITY RP libgtacompat.dylib
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_ipa_url:
+        description: "Opsional: direct download URL GTA5_final_fix.ipa jika ingin langsung menghasilkan .ipa di GitHub"
+        required: false
+        default: ""
+      app_name:
+        description: "Nama aplikasi di layar utama iPhone"
+        required: false
+        default: "NEOCITY RP"
+      bundle_id:
+        description: "Bundle ID iOS"
+        required: false
+        default: "com.neocity.rp.launcher"
+
+jobs:
+  build-compat:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile libgtacompat.dylib (ARM64 iOS 15+)
+        run: |
+          chmod +x scripts/build_compat_ios.sh
+          ./scripts/build_compat_ios.sh
+
+      - name: Upload libgtacompat.dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEOCITY-RP-libgtacompat-ios
+          path: build/libgtacompat.dylib
+
+      - name: Optionally repack full unsigned IPA
+        if: ${{ inputs.base_ipa_url != '' }}
+        env:
+          BASE_IPA_URL: ${{ inputs.base_ipa_url }}
+          APP_NAME: ${{ inputs.app_name }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          curl -fL --retry 3 -o build/base.ipa "${BASE_IPA_URL}"
+          rm -rf build/ipa_work && mkdir -p build/ipa_work
+          unzip -q build/base.ipa -d build/ipa_work
+          rm -rf build/ipa_work/__MACOSX
+          APP_DIR="build/ipa_work/Payload/GTAV.app"
+          cp build/libgtacompat.dylib "${APP_DIR}/Frameworks/libgtacompat.dylib"
+          cp -R nui "${APP_DIR}/custom-nui"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName ${APP_NAME}" "${APP_DIR}/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName ${APP_NAME}" "${APP_DIR}/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ${BUNDLE_ID}" "${APP_DIR}/Info.plist"
+          chmod 755 "${APP_DIR}/GTA5" "${APP_DIR}/Frameworks/"*.dylib
+          rm -rf "${APP_DIR}/_CodeSignature"
+          (cd build/ipa_work && zip -qry ../NEOCITY-RP-unsigned.ipa Payload)
+
+      - name: Upload unsigned IPA artifact
+        if: ${{ inputs.base_ipa_url != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEOCITY-RP-unsigned-ipa
+          path: build/NEOCITY-RP-unsigned.ipa

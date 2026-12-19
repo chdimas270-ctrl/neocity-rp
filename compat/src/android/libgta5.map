@@ -1,0 +1,7 @@
+/* libgta5.so exports only what compat's activity code looks up. */
+{
+  global:
+    macport_android_game_main;
+  local:
+    *;
+};

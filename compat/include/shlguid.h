@@ -1,0 +1,6 @@
+// CLSID_ShellLink (see shobjidl.h)
+#pragma once
+#include <windows.h>
+#ifdef __cplusplus
+DEFINE_GUID(CLSID_ShellLink, 0x00021401, 0x0000, 0x0000, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46)
+#endif
